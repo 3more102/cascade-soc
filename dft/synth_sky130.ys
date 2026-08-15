@@ -1,0 +1,46 @@
+# Synthesise cascade_core to real sky130hd cells (not the technology-
+# independent `abc -g gates` netlist syn/yosys/synth.ys produces for
+# gate-level co-simulation). This is the netlist DFT scan insertion
+# operates on -- see insert_scan.py, which parses exactly what
+# write_verilog emits below.
+#
+# Run from the repository root: yosys -q -s dft/synth_sky130.ys
+
+read_liberty -lib /root/OpenROAD-flow-scripts/flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+
+read_verilog -I rtl        \
+    rtl/alu.v              \
+    rtl/branch_unit.v      \
+    rtl/csr_file.v         \
+    rtl/decoder.v          \
+    rtl/forward_unit.v     \
+    rtl/hazard_unit.v      \
+    rtl/imm_gen.v          \
+    rtl/mul_div.v          \
+    rtl/regfile.v          \
+    rtl/cascade_core.v
+
+hierarchy -check -top cascade_core
+proc
+opt -full
+fsm
+opt -full
+memory
+opt -full
+techmap
+opt -full
+dfflibmap -liberty /root/OpenROAD-flow-scripts/flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+abc -liberty /root/OpenROAD-flow-scripts/flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+opt_clean
+
+# Flatten before writing the netlist: insert_scan.py stitches SI/SCD one
+# flop to the next in a single flat instance list. Without this, flops
+# inside csr_file/mul_div/regfile would need new ports threading the
+# chain through each submodule boundary -- real DFT tools automate that;
+# doing it by hand for a portfolio-scale demo would spend a lot of effort
+# on module plumbing rather than on scan insertion itself.
+flatten
+opt_clean
+
+tee -o dft/synth_stat.txt stat -liberty /root/OpenROAD-flow-scripts/flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+write_verilog -noattr dft/cascade_core_sky130.v

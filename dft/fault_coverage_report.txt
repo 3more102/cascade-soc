@@ -1,0 +1,36 @@
+=== fault_coverage.py report ===
+candidate fault sites in netlist : 18215
+sites sampled                    : 15 (seed=0)
+fault evaluations (2 per site)   : 30
+detected by tests/asm subset     : 10
+functional stuck-at coverage     : 33.3%  (of the SAMPLE, not the full netlist)
+wall clock                       : 4528s
+
+test subset used (dft/fault_tests, not the full regression -- see header):
+  01_arith.s
+  03_branch.s
+  05_loadstore.s
+
+undetected faults (candidates for why: truly unobservable at the
+instruction-set level, e.g. don't-care/reset-only logic, or a real
+gap in this test subset's coverage -- not distinguished here):
+  _12624_ stuck-at-0
+  _12624_ stuck-at-1
+  _08485_ stuck-at-0
+  _08485_ stuck-at-1
+  _16754_ stuck-at-1
+  _15923_ stuck-at-1
+  _13269_ stuck-at-0
+  _13269_ stuck-at-1
+  _09939_ stuck-at-0
+  _09939_ stuck-at-1
+  _15618_ stuck-at-1
+  _07158_ stuck-at-0
+  _07158_ stuck-at-1
+  _16538_ stuck-at-1
+  _04564_ stuck-at-0
+  _04564_ stuck-at-1
+  _09236_ stuck-at-0
+  _09236_ stuck-at-1
+  _04580_ stuck-at-0
+  _04580_ stuck-at-1

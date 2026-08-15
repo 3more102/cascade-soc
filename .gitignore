@@ -1,0 +1,21 @@
+# Simulation/build scratch: compiled vvp binaries, per-test .hex/.log
+# artifacts, generated netlists. All regeneratable via tools/runtests.py
+# or the yosys/ORFS commands documented in syn/*/RUNBOOK.md and README.md
+# -- nothing in here is itself cited as evidence anywhere in the docs.
+build/
+dft/fc_build/
+
+# Generated netlists from the DFT flow (dft/synth_sky130.ys,
+# dft/insert_scan.py) -- regeneratable, not the evidence itself. The
+# evidence is dft/synth_stat.txt and the PASS/FAIL result documented in
+# docs/architecture.md, both of which ARE tracked.
+dft/cascade_core_sky130.v
+dft/cascade_core_scan.v
+dft/scan_chain_only.v
+
+__pycache__/
+*.pyc
+
+# OS cruft
+.DS_Store
+Thumbs.db

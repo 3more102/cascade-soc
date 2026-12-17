@@ -8,13 +8,14 @@ Both files hold one line per retired instruction:
 
 The comparison stops at the first divergence and prints the surrounding
 window from both logs, which is normally enough to name the guilty
-instruction without opening a waveform. A field of all `x` is a
-wildcard, used for values a functional model cannot know (the cycle
-counter).
+instruction without opening a waveform. An all-`x` reference register result
+leaves the cycle counter value unspecified, but the RTL trace must still
+contain a concrete value.
 """
 
 import argparse
 import sys
+from string import hexdigits
 
 FIELDS = ["pc", "insn", "rd", "rd_wdata", "mem_we", "mem_addr", "mem_wdata", "wstrb"]
 CONTEXT = 4
@@ -30,10 +31,12 @@ def load(path):
     return out
 
 
-def field_eq(a, b):
-    if set(a) == {"x"} or set(b) == {"x"}:
+def field_eq(rtl, ref, field):
+    if not rtl or any(c not in hexdigits for c in rtl):
+        return False
+    if field == "rd_wdata" and ref.lower() == "xxxxxxxx":
         return True
-    return a.lower() == b.lower()
+    return rtl.lower() == ref.lower()
 
 
 def window(lines, i, tag):
@@ -63,7 +66,7 @@ def main():
             print("%sMALFORMED trace line %d" % (label, i))
             return 1
         for fi, fname in enumerate(FIELDS):
-            if not field_eq(rtl[i][fi], ref[i][fi]):
+            if not field_eq(rtl[i][fi], ref[i][fi], fname):
                 print("%sMISMATCH at retired instruction %d, field '%s'"
                       % (label, i, fname))
                 print("    RTL = %s" % rtl[i][fi])

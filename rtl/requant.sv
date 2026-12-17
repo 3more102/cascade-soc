@@ -93,7 +93,8 @@ module requant #(
             wire [PW-1:0]        one = {{(PW-1){1'b0}}, 1'b1};
             wire signed [PW-1:0] rnd = (shift1 == 6'd0) ? {PW{1'b0}}
                                                         : $signed(one << (shift1 - 6'd1));
-            wire signed [PW-1:0] shifted  = (prod_q + rnd) >>> shift1;
+            // Above the product's signed range, rounding always yields zero.
+  wire signed [PW-1:0] shifted = (int'(shift1) >= PW) ? $signed({PW{1'b0}}) : (prod_q + rnd) >>> shift1;
             wire signed [PW-1:0] lo_limit = relu1 ? {PW{1'b0}} : MINV;
 
             wire hi_clamp = (shifted > MAXV);

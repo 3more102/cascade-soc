@@ -55,7 +55,7 @@ to respect). All four are documented at the point they were fixed, in
 ### Integration verification — all green
 
 ```
-tb_tile_mmio      : PASS  (basic 4/4, multi-pass 16/16, cosim vs golden.py)
+tb_tile_mmio      : PASS  (basic 4/4, multi-pass 16/16, mixed clamps 12/12)
 full regression   : 15/15 directed + 53/53 random, cosim-matched
 gate-level regr.  : 18/18 cosim-matched (post-synthesis netlist)
 14_accel_smoke    : PASS  (real RISC-V program, real pipeline)

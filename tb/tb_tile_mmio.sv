@@ -167,6 +167,11 @@ module tb_tile_mmio;
                 $display("  FAIL beat %0d: y_last=%b want %b",
                          y_count, y_last, (y_count == M - 1));
             end
+            if (sat_hit !== sat_mem[y_count]) begin
+                errors = errors + 1;
+                $display("  FAIL beat %0d: sat_hit=%b want %b",
+                         y_count, sat_hit, sat_mem[y_count]);
+            end
             y_count = y_count + 1;
         end
     endtask
@@ -178,6 +183,8 @@ module tb_tile_mmio;
     logic [COLS*8-1:0]     w_mem    [0:MAXB-1];
     logic [COLS*32-1:0]    bias_mem [0:0];
     logic [COLS*8-1:0]     y_mem    [0:MAXB-1];
+
+    logic                  sat_mem  [0:MAXB-1];
 
     int M, K, N, PASSES, MULT, SHIFT, RELU;
     int p, j, y_count, errors;
@@ -198,7 +205,8 @@ module tb_tile_mmio;
         $readmemh({casedir, "/a.hex"},    a_mem, 0, PASSES*M - 1);
         $readmemh({casedir, "/w.hex"},    w_mem, 0, PASSES*ROWS - 1);
         $readmemh({casedir, "/bias.hex"}, bias_mem);
-        $readmemh({casedir, "/y.hex"},    y_mem, 0, M - 1);
+        $readmemh({casedir, "/y.hex"},    y_mem,   0, M - 1);
+        $readmemh({casedir, "/sat.hex"},  sat_mem, 0, M - 1);
 
         $display("");
         $display("=== tb_tile_mmio : %0s ===", casedir);
@@ -261,7 +269,7 @@ module tb_tile_mmio;
 
         $display("    beats checked  : %0d / %0d", y_count, M);
         if (errors == 0) $display("    RESULT: PASS");
-        else             $display("    RESULT: FAIL (%0d errors)", errors);
+        else             $fatal(1, "    RESULT: FAIL (%0d errors)", errors);
         $display("");
         $finish;
     end

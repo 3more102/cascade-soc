@@ -31,6 +31,7 @@ ROWS = COLS = 8
 CASES = [
     ("basic",  4,  8, False,   8, (4096, 14)),  # scale exactly 1/4, hand-checkable
     ("multi", 16, 32, True,  128, None),         # 4 passes of K-tiling + relu, through MMIO
+    ("mixed_sat", 12, 8, False, 128, (4096, 19)),  # clamped and unclamped beats in one queue
 ]
 
 
@@ -61,6 +62,17 @@ def build_and_emit(name, m, k, relu, amp, quant, seed):
 
     y = golden.requantize_vec(acc, bias, mult, shift, relu)
 
+    # A quantized byte at a rail need not have clamped: compute the flag
+    # from the pre-clamp integer rather than from the final byte value.
+    def clamped(value, adjustment):
+        scaled = (int(value) + int(adjustment)) * int(mult)
+        if shift > 0:
+            scaled = (scaled + (1 << (shift - 1))) >> shift
+        return not (0 if relu else golden.INT8_MIN) <= scaled <= golden.INT8_MAX
+
+    clamp_flags = [any(clamped(value, adjustment) for value, adjustment
+                       in zip(acc_row, bias)) for acc_row in acc]
+
     outdir = OUT / name
     write_lines(outdir / "meta.hex", [
         f"{m:04x}", f"{k:04x}", f"{COLS:04x}", f"{passes:04x}",
@@ -70,6 +82,7 @@ def build_and_emit(name, m, k, relu, amp, quant, seed):
     write_lines(outdir / "w.hex", list(golden.weight_beats(w, ROWS, COLS, passes)))
     write_lines(outdir / "bias.hex", [golden.pack_lanes(bias, 32)])
     write_lines(outdir / "y.hex", list(golden.result_beats(y)))
+    write_lines(outdir / "sat.hex", [str(int(flag)) for flag in clamp_flags])
 
     print(f"  {name:8s} M={m:3d} K={k:3d} passes={passes} relu={int(relu)} "
           f"mult={mult:5d} shift={shift:2d}")

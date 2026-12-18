@@ -64,6 +64,8 @@ Byte offsets from `0x8000_0100`:
 | `0x3C/0x40` | A_DATA_LO/HI | W | activation beat; HI write commits |
 | `0x44/0x48` | Y_DATA_LO/HI | R | result beat; LO is a pure peek, HI read pops |
 
+STATUS bit 6 is the saturation flag for the same FIFO head as Y_DATA and STATUS bit 5; it travels with the result even when software delays reading it.
+
 Full bit-level rationale lives in [`rtl/tile_mmio.v`](../rtl/tile_mmio.v)'s
 header comment, not duplicated here.
 

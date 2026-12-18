@@ -237,7 +237,8 @@ module systolic_tile #(
         .sat_hit   (rq_sat)
     );
 
-    assign sat_hit = rq_sat && en;
+    wire fifo_sat;
+    assign sat_hit = y_valid && fifo_sat;
 
     // -------------------------------------------------------------------------
     // y_last is derived by counting released beats rather than by matching the
@@ -255,18 +256,19 @@ module systolic_tile #(
     // -------------------------------------------------------------------------
     // Output FIFO. wr_en is qualified with `en` -- a frozen requant stage holds
     // its valid high, so an unqualified write would duplicate the beat.
+    // The saturation flag belongs to the same queue entry as data and last.
     // -------------------------------------------------------------------------
     out_fifo #(
-        .W     (COLS*8 + 1),
+        .W     (COLS*8 + 2),
         .DEPTH (FIFO_DEPTH)
     ) u_fifo (
         .clk      (clk),
         .rst_n    (rst_n),
         .wr_en    (rq_valid && en),
-        .wr_data  ({rq_last, rq_data}),
+        .wr_data  ({rq_sat, rq_last, rq_data}),
         .stall    (stall),
         .rd_valid (y_valid),
-        .rd_data  ({y_last, y_data}),
+        .rd_data  ({fifo_sat, y_last, y_data}),
         .rd_ready (y_ready)
     );
 

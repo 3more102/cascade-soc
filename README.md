@@ -113,3 +113,25 @@ docs/           architecture.md
 ```
 
 MIT licensed, same as both source repos.
+
+## Output FIFO depth regression
+
+The tile output FIFO supports a configurable depth of at least three, so its
+backpressure threshold always reserves two slots. This Icarus test covers
+non-power-of-two and power-of-two depths, using a shifting queue to check
+ordered payloads and flow-control flags under pointer wrap and stalls:
+
+```sh
+set -eu
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+for depth in 3 4 5 7 8 9; do
+    iverilog -g2012 -DFORMAL -s tb_out_fifo -Ptb_out_fifo.DEPTH="$depth" \
+        -o "$d/tb" rtl/out_fifo.sv tb/tb_out_fifo.sv
+    vvp "$d/tb" > "$d/log"
+    cat "$d/log"
+    if grep -Eq '^(ERROR|FATAL):' "$d/log"; then exit 1; fi
+done
+```
+
+This executes RTL invariants as simulation assertions, not as a formal proof.

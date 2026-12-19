@@ -12,6 +12,7 @@
 //
 // Depth 8 with a threshold of DEPTH-2 leaves room for the beat already in the
 // last pipeline register when stall asserts, for any ROWS/COLS.
+// DEPTH must be at least 3 for this two-slot headroom policy.
 // -----------------------------------------------------------------------------
 `default_nettype none
 
@@ -36,6 +37,11 @@ module out_fifo #(
     logic [W-1:0]  mem [0:DEPTH-1];
     logic [AW-1:0] wptr, rptr;
     logic [AW:0]   count;
+    localparam logic [AW-1:0] LAST_ADDR = AW'(DEPTH - 1);
+
+    function automatic logic [AW-1:0] advance(input logic [AW-1:0] ptr);
+        advance = ptr == LAST_ADDR ? '0 : ptr + 1'b1;
+    endfunction
 
     wire do_wr = wr_en    && (count < DEPTH);
     wire do_rd = rd_valid && rd_ready;
@@ -48,9 +54,9 @@ module out_fifo #(
         end else begin
             if (do_wr) begin
                 mem[wptr] <= wr_data;
-                wptr      <= wptr + 1'b1;
+                wptr      <= advance(wptr);
             end
-            if (do_rd) rptr <= rptr + 1'b1;
+            if (do_rd) rptr <= advance(rptr);
 
             case ({do_wr, do_rd})
                 2'b10:   count <= count + 1'b1;
@@ -84,7 +90,11 @@ module out_fifo #(
         // wrong entry while still counting correctly, so every beat arrives, in
         // order, carrying the wrong data. Nothing that counts beats sees it.
         assert (count <= DEPTH);
-        assert ((wptr - rptr) == count[AW-1:0]);
+        assert (int'(wptr) < DEPTH && int'(rptr) < DEPTH);
+        // Equal pointers mean either empty or full, both distance zero.
+        assert (((wptr >= rptr) ? int'(wptr) - int'(rptr)
+                               : DEPTH + int'(wptr) - int'(rptr)) ==
+                ((count == DEPTH) ? 0 : int'(count)));
     end
 `endif
 
